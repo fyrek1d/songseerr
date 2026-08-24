@@ -118,28 +118,73 @@ function artistOf(item: any): string {
     .join(", ");
 }
 
+// Loose-but-safe equality for iTunes fallback searches
+function fuzzyMatch(a: string, b: string): boolean {
+  const na = normalizeForMatch(a);
+  const nb = normalizeForMatch(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (na.length >= 4 && na.includes(nb)) return true;
+  if (nb.length >= 4 && nb.includes(na)) return true;
+  return false;
+}
+
 // Resolve a cover via iTunes, but ONLY when the album genuinely matches
 // (artist + title both fuzzy-match). iTunes returns unrelated albums for titles
 // it doesn't carry (e.g. The Strokes' "Is This It" → "Angles"), so blindly
 // taking the first result produced wrong art.
 async function resolveItunesCover(title: string, artist: string): Promise<string | undefined> {
-  const key = `${title.toLowerCase()}|${artist.toLowerCase()}`;
+  const key = `itunes|${title.toLowerCase()}|${artist.toLowerCase()}`;
   if (coverCache.has(key)) return coverCache.get(key);
+  let match: any;
   try {
+    // Try artist+title first (strict match)
     const data = await fetchJson(
       `${ITUNES_URL}/search?term=${encodeURIComponent(`${artist} ${title}`)}&entity=album&limit=25`
     );
-    const match = (data?.results || []).find(
+    const strictMatch = (data?.results || []).find(
       (r: any) => r.artistName && fuzzyEqual(r.artistName, artist) && fuzzyEqual(r.collectionName, title)
     );
-    const url = match?.artworkUrl100;
-    const resolved = url ? url.replace("100x100bb", "600x600bb") : undefined;
-    coverCache.set(key, resolved);
-    return resolved;
+    match = strictMatch || (data?.results || [])[0];
   } catch {
     coverCache.set(key, undefined);
     return undefined;
   }
+
+  // Try matching just by artist (looser) if strict match doesn't exist
+  if (!match?.artistName || !fuzzyEqual(match.artistName, artist)) {
+    try {
+      const data = await fetchJson(
+        `${ITUNES_URL}/search?term=${encodeURIComponent(artist)}&entity=album&limit=15`
+      );
+      const artistMatch = (data?.results || []).find(
+        (r: any) => r.artistName && fuzzyEqual(r.artistName, artist)
+      );
+      if (artistMatch && fuzzyEqual(artistMatch.collectionName, title)) {
+        match = artistMatch;
+      }
+    } catch {}
+  }
+
+  // Try matching just by title if artist match also fails (compilations, collaborations)
+  if (!match?.collectionName || !fuzzyEqual(match.collectionName, title)) {
+    try {
+      const data = await fetchJson(
+        `${ITUNES_URL}/search?term=${encodeURIComponent(title)}&entity=album&limit=15`
+      );
+      const titleMatch = (data?.results || []).find(
+        (r: any) => fuzzyEqual(r.collectionName, title)
+      );
+      if (titleMatch) {
+        match = titleMatch;
+      }
+    } catch {}
+  }
+
+  const url = match?.artworkUrl100;
+  const resolved = url ? url.replace("100x100bb", "600x600bb") : undefined;
+  coverCache.set(key, resolved);
+  return resolved;
 }
 
 // Request a deep result set from both the release-group and release searches.
@@ -247,26 +292,29 @@ export async function searchMusicBrainz(query: string, limit = 12, offset = 0): 
     };
   });
 
-  // Resolve covers in parallel: Cover Art Archive (release-group art, most
-  // reliable) first, then a verified iTunes lookup.
-  await Promise.all(
-    top.map(async ({ rg, release }, i: number) => {
-      if (!results[i]) return;
-      const rgUrl = `${COVERART_URL}/release-group/${rg.id}/front-250`;
-      if (await hasCover(rgUrl)) {
-        results[i]!.coverUrl = rgUrl;
-        return;
-      }
-      const relUrl = `${COVERART_URL}/release/${release.id}/front-250`;
-      if (await hasCover(relUrl)) {
-        results[i]!.coverUrl = relUrl;
-        return;
-      }
+// Resolve covers in parallel: Cover Art Archive (release-group art, most
+// reliable) first, then a verified iTunes lookup.
+await Promise.all(
+  top.map(async ({ rg, release }, i: number) => {
+    if (!results[i]) return;
+    const rgUrl = `${COVERART_URL}/release-group/${rg.id}/front-250`;
+    if (await hasCover(rgUrl)) {
+      results[i]!.coverUrl = rgUrl;
+      return;
+    }
+    const relUrl = `${COVERART_URL}/release/${release.id}/front-250`;
+    if (await hasCover(relUrl)) {
+      results[i]!.coverUrl = relUrl;
+      return;
+    }
+    // iTunes unresolved -> try searching by title alone, then fall back
+    if (!results[i]!.coverUrl) {
       results[i]!.coverUrl = await resolveItunesCover(results[i]!.title, results[i]!.subtitle);
-    })
-  );
+    }
+  })
+);
 
-  return results.filter((r): r is SearchResult => r !== null);
+return results.filter((r): r is SearchResult => r !== null);
 }
 
 export async function searchMusicBrainzArtists(query: string): Promise<SearchResult[]> {

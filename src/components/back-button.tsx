@@ -12,11 +12,7 @@ export function BackButton() {
       size="sm"
       className="gap-1"
       onClick={() => {
-        if (typeof window !== "undefined" && window.history.length > 1) {
-          router.back();
-        } else {
-          router.push("/");
-        }
+        router.push("/");
       }}
     >
       <ArrowLeft className="h-4 w-4" /> Back
