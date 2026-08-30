@@ -317,6 +317,57 @@ await Promise.all(
 return results.filter((r): r is SearchResult => r !== null);
 }
 
+export async function searchMusicBrainzByTag(tag: string, limit = 12): Promise<SearchResult[]> {
+  // Search for release groups with the given tag
+  const tagData = await mbSearch(`/tag?query=${encodeURIComponent(`tag:${tag}`)}&fmt=json&limit=${RELEASE_SEARCH_LIMIT}`);
+  if (!tagData?.tags?.length) return [];
+
+  // Get release groups from the tag search
+  const tagResults = tagData.tags[0];
+  if (!tagResults || !tagResults.releases) return [];
+
+  const releases = tagResults.releases.slice(0, limit);
+
+  const results: (SearchResult | null)[] = releases.map((release: any) => {
+    if (!release.id) return null;
+    const artist = artistOf(release);
+    return {
+      id: release.id,
+      type: "music" as const,
+      title: release.title,
+      subtitle: artist || "Unknown artist",
+      coverUrl: undefined as string | undefined,
+      externalUrl: `https://musicbrainz.org/release/${release.id}`,
+      year: release["first-release-date"] ? parseInt(release["first-release-date"].slice(0, 4), 10) : undefined,
+      popularity: release.score || 0,
+      details: {
+        source: "musicbrainz",
+        releaseDate: release["first-release-date"],
+        releaseGroupId: release["release-group"]?.id,
+        primaryType: release["primary-type"],
+      },
+    };
+  });
+
+  // Resolve covers in parallel
+  await Promise.all(
+    releases.map(async (release: any, i: number) => {
+      if (!results[i]) return;
+      const relUrl = `${COVERART_URL}/release/${release.id}/front-250`;
+      if (await hasCover(relUrl)) {
+        results[i]!.coverUrl = relUrl;
+        return;
+      }
+      // iTunes fallback
+      if (!results[i]!.coverUrl) {
+        results[i]!.coverUrl = await resolveItunesCover(results[i]!.title, results[i]!.subtitle);
+      }
+    })
+  );
+
+  return results.filter((r): r is SearchResult => r !== null);
+}
+
 export async function searchMusicBrainzArtists(query: string): Promise<SearchResult[]> {
   // Quote the phrase AND require the artist's name to actually contain the
   // query. An unquoted MusicBrainz artist search matches ANY term, so "tame

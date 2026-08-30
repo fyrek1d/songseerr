@@ -86,7 +86,7 @@ export default async function ProfilePage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">Request history</h2>
-          <ProfileClient requests={requests as any} />
+          <ProfileClient requests={requests as any} user={user} />
         </div>
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">My collections ({collections.length})</h2>

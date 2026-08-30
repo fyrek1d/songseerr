@@ -49,6 +49,24 @@ interface RecentRequest {
   };
 }
 
+type User = {
+  role: string;
+};
+
+// Report media-storage usage from the mounted /media volume (HDD with music library).
+async function getStorageInfo(): Promise<string> {
+  try {
+    const { statfs } = await import("node:fs/promises");
+    const s = await statfs("/media");
+    const total = s.blocks * s.bsize;
+    const free = s.bavail * s.bsize;
+    const usedPct = total > 0 ? Math.round(((total - free) / total) * 100) : 0;
+    return `${usedPct}% used`;
+  } catch {
+    return "Unavailable";
+  }
+}
+
 export async function getDashboardStats(): Promise<DashboardStats> {
   const [pendingCount, approvedCount, availableCount, declinedCount] = await Promise.all([
     prisma.request.count({ where: { status: "pending" } }),
@@ -88,20 +106,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     system,
     integrations: configured as string[],
   };
-}
-
-// Report media-storage usage from the mounted /media volume (HDD with music library).
-async function getStorageInfo(): Promise<string> {
-  try {
-    const { statfs } = await import("node:fs/promises");
-    const s = await statfs("/media");
-    const total = s.blocks * s.bsize;
-    const free = s.bavail * s.bsize;
-    const usedPct = total > 0 ? Math.round(((total - free) / total) * 100) : 0;
-    return `${usedPct}% used`;
-  } catch {
-    return "Unavailable";
-  }
 }
 
 export async function getRecentRequests(limit = 5): Promise<RecentRequest[]> {
@@ -160,7 +164,61 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export default async function Dashboard() {
+export default async function Dashboard({ user }: { user: User }) {
+  // Only show stats and recent requests for admin users
+  if (user.role !== "admin") {
+    return (
+      <div className="space-y-8 flex flex-col">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-xl text-primary">
+              <LayoutDashboard className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Dashboard</h2>
+              <p className="text-sm text-muted-foreground">Overview of your music request system</p>
+            </div>
+          </div>
+          <Link 
+            href="/requests" 
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+          >
+            <ExternalLink className="h-4 w-4" />
+            View All Requests
+          </Link>
+        </div>
+        
+        <div className="bg-card rounded-xl border border-border overflow-hidden">
+          <div className="p-6 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-xl text-primary">
+                <Music className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">Recent Requests</h3>
+                <p className="text-sm text-muted-foreground">Latest activity from your users</p>
+              </div>
+            </div>
+            <Link href="/requests" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
+              View All
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+          
+          <div className="p-16 text-center">
+            <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mb-4">
+              <Music className="h-8 w-8" />
+            </div>
+            <h4 className="text-lg font-medium text-foreground mb-1">Dashboard data is only available for administrators.</h4>
+            <p className="text-sm text-muted-foreground">
+              Please contact an administrator if you need access to system statistics.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const stats = await getDashboardStats();
   const recentRequests = await getRecentRequests();
 
