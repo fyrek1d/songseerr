@@ -62,4 +62,17 @@
   .focus-ring {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
+  .demo-admin-disabled {
+    @apply pointer-events-none opacity-50 cursor-not-allowed;
+  }
+  .demo-admin-disabled * {
+    @apply pointer-events-none;
+  }
+  .demo-admin-disabled button,
+  .demo-admin-disabled a,
+  .demo-admin-disabled input,
+  .demo-admin-disabled select,
+  .demo-admin-disabled textarea {
+    @apply cursor-not-allowed;
+  }
 }

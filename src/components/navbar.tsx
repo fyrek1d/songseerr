@@ -47,7 +47,7 @@ export function Navbar({ session, demoMode = false }: { session: any; demoMode?:
               </Link>
             );
           })}
-           {isAdmin && (
+          {(isAdmin || demoMode) && (
             <Link
               href="/admin"
               className={cn(
