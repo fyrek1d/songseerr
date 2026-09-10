@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Songseerr",
   description: "Unified music request management for self-hosted homeservers",
   icons: {
-    icon: "/favicon-v2.ico",
+    icon: "/favicon.svg",
     shortcut: "/favicon.svg",
     apple: "/favicon.svg",
   },
