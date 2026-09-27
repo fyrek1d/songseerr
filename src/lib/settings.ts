@@ -5,6 +5,7 @@ export interface AppSettingsData {
   autoApproveTrusted: boolean;
   requestLimit: number;
   webhookUrl?: string;
+  dateFormat: string;
   libraryIntegration: {
     jellyfin?: {
       url: string;
@@ -23,6 +24,12 @@ export interface AppSettingsData {
       metadataProfileId?: number;
     };
   };
+  api: {
+    enabled: boolean;
+    rateLimitPerMinute: number;
+    enableVersionHeader: boolean;
+    corsOrigins: string;
+  };
 }
 
 export const DEFAULT_SETTINGS: AppSettingsData = {
@@ -30,7 +37,14 @@ export const DEFAULT_SETTINGS: AppSettingsData = {
   autoApproveTrusted: true,
   requestLimit: 0,
   webhookUrl: undefined,
+  dateFormat: "dd/MM/yyyy",
   libraryIntegration: {},
+  api: {
+    enabled: true,
+    rateLimitPerMinute: 60,
+    enableVersionHeader: true,
+    corsOrigins: "*",
+  },
 };
 
 export async function getSettings(): Promise<AppSettingsData> {

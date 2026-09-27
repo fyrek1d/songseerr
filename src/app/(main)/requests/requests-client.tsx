@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { CoverImage } from "@/components/media-card";
 import { useToast } from "@/components/ui/use-toast";
 import { Check, X, PackageCheck, Trash2 } from "lucide-react";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/utils";
 
 type Request = {
   id: string;
@@ -79,7 +79,7 @@ export function RequestsClient({
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium text-foreground">{r.title}</p>
           <p className="truncate text-sm text-muted-foreground">
-            {r.subtitle} · {r.type} · {format(new Date(r.createdAt), "MMM d, yyyy")}
+            {r.subtitle} · {r.type} · {formatDate(r.createdAt, "dd/MM/yyyy")}
           </p>
           {r.note && <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{r.note}</p>}
         </div>

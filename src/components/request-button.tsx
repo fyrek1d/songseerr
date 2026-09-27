@@ -102,7 +102,7 @@ export function RequestButton({ item, disabled, className }: RequestButtonProps)
           <div className="flex-1 space-y-4">
             {willAutoApprove && (
               <p className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs text-primary">
-                You&apos;re a trusted user — this request will be auto-approved.
+                This request will be auto-approved.
               </p>
             )}
             <Textarea

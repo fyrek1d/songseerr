@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCircle2, XCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,9 +13,9 @@ export type HealthCheck = {
   timestamp: string;
 };
 
-const STATUS_FLAGS: Record<string, string> = {
-  healthy: "✓",
-  unhealthy: "✗",
+const STATUS_FLAGS: Record<string, React.ReactNode> = {
+  healthy: <CheckCircle2 className="h-4 w-4" />,
+  unhealthy: <XCircle className="h-4 w-4" />,
 };
 
 const STATUS_CLASSES = {
@@ -72,7 +73,7 @@ export const HealthCheckStatus = ({
   check: HealthCheck;
 }) => {
   const statusClass = STATUS_CLASSES[check.status] || "text-muted-foreground";
-  const flag = STATUS_FLAGS[check.status] || "?"
+  const flag = STATUS_FLAGS[check.status];
   return (
     <div className="flex items-center gap-2">
       <span className={statusClass}>
@@ -111,7 +112,7 @@ export const HealthCheckCard = ({
         {checks.map((check, index) => (
           <div key={index} className="flex items-center gap-2 py-1">
             <span className={STATUS_CLASSES[check.status] || "text-muted-foreground"}>
-              {STATUS_FLAGS[check.status] || "?"}
+              {STATUS_FLAGS[check.status]}
             </span>
             <span className="text-sm">{check.message}</span>
             <span className="text-xs text-muted-foreground">{check.timestamp}</span>

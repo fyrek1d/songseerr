@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { unifiedSearch, searchMusicBrainz, searchMusicBrainzByTag, searchMusicBrainzArtists, searchMusicBrainzTracks, sleep } from "@/lib/search";
+import { unifiedSearch, searchMusicBrainz, searchMusicBrainzByTag, searchMusicBrainzArtists, searchMusicBrainzTracks } from "@/lib/search";
 
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("q");
@@ -7,35 +7,53 @@ export async function GET(request: NextRequest) {
   const field = request.nextUrl.searchParams.get("field");
   const tag = request.nextUrl.searchParams.get("tag");
 
-  if (!query && !tag) {
-    return NextResponse.json({ music: [], artists: [], tracks: [] });
-  }
-
   try {
     if (category === "music") {
       let music: any[] = [];
       let artists: any[] = [];
       let tracks: any[] = [];
+      
       if (field === "artist") {
-        artists = await searchMusicBrainzArtists(query);
+        if (query) artists = await searchMusicBrainzArtists(query);
       } else if (field === "album") {
-        music = tag ? await searchMusicBrainzByTag(tag) : await searchMusicBrainz(query);
+        music = tag ? await searchMusicBrainzByTag(tag) : (query ? await searchMusicBrainz(query) : []);
       } else if (field === "track") {
-        tracks = await searchMusicBrainzTracks(query);
+        if (query) tracks = await searchMusicBrainzTracks(query);
       } else {
         // MusicBrainz rate-limits to ~1 req/sec: serialize the three lookups
-        music = tag ? await searchMusicBrainzByTag(tag) : await searchMusicBrainz(query);
-        await sleep(400);
-        artists = await searchMusicBrainzArtists(query);
-        await sleep(400);
-        tracks = await searchMusicBrainzTracks(query);
+        music = tag ? await searchMusicBrainzByTag(tag) : (query ? await searchMusicBrainz(query) : []);
+        if (query) artists = await searchMusicBrainzArtists(query);
+        if (query) tracks = await searchMusicBrainzTracks(query);
       }
-      return NextResponse.json({ music, artists, tracks });
+      return NextResponse.json({
+        music,
+        artists,
+        tracks,
+        status: "success",
+        timestamp: new Date().toISOString(),
+      });
     }
 
+    if (!query) {
+      return NextResponse.json({
+        music: [],
+        artists: [],
+        tracks: [],
+        status: "no_query",
+      });
+    }
+    
     const results = await unifiedSearch(query);
-    return NextResponse.json(results);
+    return NextResponse.json({
+      ...results,
+      status: "success",
+      timestamp: new Date().toISOString(),
+    });
   } catch (e) {
-    return NextResponse.json({ error: "Search failed" }, { status: 500 });
+    return NextResponse.json({
+      error: "Search failed",
+      status: "error",
+      timestamp: new Date().toISOString(),
+    }, { status: 500 });
   }
 }

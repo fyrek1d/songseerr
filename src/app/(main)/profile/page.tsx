@@ -11,7 +11,7 @@ export default async function ProfilePage() {
   if (!session?.user) redirect("/login");
 
   const userId = (session?.user as any).id;
-  const user = await prisma.user.findUnique({
+  const userData = await prisma.user.findUnique({
     where: { id: userId },
     select: {
       id: true,
@@ -22,19 +22,39 @@ export default async function ProfilePage() {
     },
   });
 
+  if (!userData) redirect("/login");
+
+  const user = {
+    ...userData,
+    createdAt: userData.createdAt.toISOString(),
+  };
+
   if (!user) redirect("/login");
 
-  const [requests, collections, libraryCount] = await Promise.all([
+  const [requests, collections] = await Promise.all([
     prisma.request.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+      include: {
+        user: {
+          select: { username: true }
+        }
+      }
     }),
     prisma.collection.findMany({
       where: { userId },
       include: { _count: { select: { items: true } } },
     }),
-    prisma.libraryItem.count(),
   ]);
+
+  const requestsWithStrings = requests.map(r => ({
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+    approvedAt: r.approvedAt?.toISOString() || null,
+    declinedAt: r.declinedAt?.toISOString() || null,
+    fulfilledAt: r.fulfilledAt?.toISOString() || null,
+  }));
 
   const stats = {
     pending: requests.filter((r) => r.status === "pending").length,
@@ -86,7 +106,7 @@ export default async function ProfilePage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">Request history</h2>
-          <ProfileClient requests={requests as any} user={user} />
+          <ProfileClient requests={requestsWithStrings} user={user} />
         </div>
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">My collections ({collections.length})</h2>

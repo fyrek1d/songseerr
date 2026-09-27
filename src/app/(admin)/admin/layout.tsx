@@ -12,6 +12,7 @@ const adminLinks = [
   { href: "/admin/integrations", label: "Integrations", exact: true },
   { href: "/admin/users", label: "Users", exact: true },
   { href: "/admin/issues", label: "Issues", exact: true },
+  { href: "/admin/api", label: "API", exact: true },
 ];
 
 export default async function AdminLayout({

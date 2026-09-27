@@ -41,8 +41,8 @@ export const PATCH = withAuth(async (req: NextRequest) => {
       select: { hashedPassword: true },
     });
 
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (!user || !user.hashedPassword) {
+      return NextResponse.json({ error: "User not found or no password set" }, { status: 404 });
     }
 
     const passwordsMatch = await bcrypt.compare(currentPassword, user.hashedPassword);
@@ -100,4 +100,3 @@ export const PATCH = withAuth(async (req: NextRequest) => {
 
   return NextResponse.json({ user: updatedUser });
 });
-EOF

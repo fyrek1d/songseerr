@@ -3,7 +3,7 @@ services:
     build: .
     container_name: songseerr
     ports:
-      - "3000:3000"
+      - "3004:3000"
     environment:
       - DATABASE_URL=file:/data/songseerr.db
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-change-me-in-production}

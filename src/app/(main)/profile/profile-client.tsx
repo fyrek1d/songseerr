@@ -1,27 +1,35 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/utils";
 
 type Request = {
   id: string;
   type: string;
   title: string;
-  subtitle?: string;
-  coverUrl: string | null;
+  subtitle?: string | null;
+  coverUrl?: string | null;
   externalId: string;
-  externalUrl: string | null;
+  externalUrl?: string | null;
   status: string;
   userId: string;
-  note: string | null;
+  note?: string | null;
   createdAt: string;
   updatedAt: string;
-  approvedAt: Date | null;
-  declinedAt: Date | null;
-  fulfilledAt: Date | null;
+  approvedAt: string | null;
+  declinedAt: string | null;
+  fulfilledAt: string | null;
   user: {
     username: string;
   };
+};
+
+type User = {
+  id: string;
+  email: string;
+  username: string;
+  role: string;
+  createdAt: string;
 };
 
 const statusStyles: Record<string, string> = {
@@ -82,7 +90,7 @@ export function ProfileClient({ requests, user }: { requests: Request[]; user: U
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{r.title}</p>
               <p className="truncate text-xs text-muted-foreground">
-                {r.subtitle} · {r.type} · {format(new Date(r.createdAt), "MMM d, yyyy")}
+                {r.subtitle} · {r.type} · {formatDate(r.createdAt, "dd/MM/yyyy")}
               </p>
             </div>
             <Badge className={statusStyles[r.status]}>{r.status}</Badge>

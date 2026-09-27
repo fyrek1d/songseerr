@@ -318,15 +318,11 @@ return results.filter((r): r is SearchResult => r !== null);
 }
 
 export async function searchMusicBrainzByTag(tag: string, limit = 12): Promise<SearchResult[]> {
-  // Search for release groups with the given tag
-  const tagData = await mbSearch(`/tag?query=${encodeURIComponent(`tag:${tag}`)}&fmt=json&limit=${RELEASE_SEARCH_LIMIT}`);
-  if (!tagData?.tags?.length) return [];
+  // Search for releases with the given tag
+  const tagData = await mbSearch(`/release?query=${encodeURIComponent(`tag:${tag}`)}&fmt=json&limit=${limit}`);
+  if (!tagData?.releases?.length) return [];
 
-  // Get release groups from the tag search
-  const tagResults = tagData.tags[0];
-  if (!tagResults || !tagResults.releases) return [];
-
-  const releases = tagResults.releases.slice(0, limit);
+  const releases = tagData.releases.slice(0, limit);
 
   const results: (SearchResult | null)[] = releases.map((release: any) => {
     if (!release.id) return null;

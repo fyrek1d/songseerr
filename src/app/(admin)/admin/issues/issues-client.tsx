@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/utils";
 import { CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 
 type Issue = {
@@ -105,7 +105,7 @@ function IssueCard({
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {issue.title} · reported by {issue.reporter.username} ·{" "}
-            {format(new Date(issue.createdAt), "MMM d, yyyy")}
+            {formatDate(issue.createdAt, "dd/MM/yyyy")}
           </p>
         </div>
         <Badge

@@ -19,27 +19,27 @@ function getBaseUrl() {
   return `${proto}://${host}`;
 }
 
-async function searchApi(query: string, field?: MusicField) {
+async function searchApi(query: string, field?: MusicField, tag?: string) {
   const params = new URLSearchParams({ q: query, category: "music" });
   if (field) params.set("field", field);
+  if (tag) params.set("tag", tag);
   const baseUrl = getBaseUrl();
-  const res = await fetch(`${baseUrl}/api/search?${params.toString()}`, {
-    next: { revalidate: 0 },
-  });
+  const res = await fetch(`${baseUrl}/api/search?${params.toString()}`);
   if (!res.ok) throw new Error("Search failed");
-  return res.json();
+  const data = await res.json();
+  return data;
 }
 
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; field?: string }>;
+  searchParams: Promise<{ q?: string; field?: string; tag?: string }>;
 }) {
-  const { q, field: fieldParam } = await searchParams;
+  const { q, field: fieldParam, tag } = await searchParams;
   const query = q;
   const field = fieldParam as MusicField | "";
 
-  if (!query) {
+  if (!query && !tag) {
     return (
       <div className="space-y-6">
         <h1 className="text-2xl font-semibold">Search</h1>
@@ -51,19 +51,14 @@ export default async function SearchPage({
     );
   }
 
-  const results = await searchApi(query, field);
+  const results = await searchApi(query || "", field, tag);
 
-  const music = results.music || [];
-  const artists = results.artists || [];
-  const tracks = results.tracks || [];
-
-  return (
-    <SearchResults
-      query={query}
-      field={field}
-      initialMusic={music}
-      initialArtists={artists}
-      initialTracks={tracks}
-    />
-  );
+return (
+  <SearchResults
+    query={query || ""}
+    field={field}
+    tag={tag}
+    results={results}
+  />
+);
 }

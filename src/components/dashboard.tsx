@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { getLidarrConfig, getNavidromeConfig, getJellyfinConfig } from "@/lib/settings";
+import { getLidarrConfig, getNavidromeConfig, getJellyfinConfig, getSettings } from "@/lib/settings";
 import Link from "next/link";
 import {
   Music,
@@ -17,6 +17,7 @@ import {
   ExternalLink,
   HardDrive,
 } from "lucide-react";
+import { formatDate } from "@/lib/utils";
 
 interface DashboardStats {
   active: number;
@@ -26,6 +27,7 @@ interface DashboardStats {
   healthy: boolean;
   system: string;
   integrations: string[];
+  dateFormat: string;
 }
 
 interface RecentRequest {
@@ -80,10 +82,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const libraryCount = await prisma.libraryItem.count({ where: { type: "music" } });
   const attention = declinedCount;
   
-  const [jellyfinConfig, lidarrConfig, navidromeConfig] = await Promise.all([
+  const [jellyfinConfig, lidarrConfig, navidromeConfig, settings] = await Promise.all([
     getJellyfinConfig(),
     getLidarrConfig(),
-    getNavidromeConfig()
+    getNavidromeConfig(),
+    getSettings()
   ]);
 
   // Health is determined by whichever integrations are actually configured:
@@ -105,6 +108,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     healthy,
     system,
     integrations: configured as string[],
+    dateFormat: settings.dateFormat,
   };
 }
 
@@ -134,7 +138,7 @@ function StatCard({
   description?: string;
 }) {
   return (
-    <div className="relative bg-card rounded-xl border border-border flex items-start justify-between gap-4 p-5 sm:p-6 transition-all duration-200 hover:border-primary/40 hover:bg-card/80 card-hover">
+    <div className="relative bg-card rounded-xl border border-border flex items-start justify-between gap-4 p-5 sm:p-6">
       <div className="min-w-0">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{title}</p>
         <p className="text-3xl sm:text-4xl font-bold text-foreground leading-none">{value}</p>
@@ -161,6 +165,54 @@ function StatusBadge({ status }: { status: string }) {
       <Icon className="h-3 w-3" />
       {config.label}
     </span>
+  );
+}
+
+export async function DashboardStats({ user }: { user: User }) {
+  const stats = await getDashboardStats();
+  const statCards = [
+    { title: "Active Requests", value: stats.active, icon: Activity, description: "Pending + Approved" },
+    { title: "Completed", value: stats.completed, icon: CheckCheck, description: "Fulfilled requests" },
+    { title: "Library Items", value: stats.downloads, icon: Database, description: "Tracks in Navidrome" },
+    { title: "Declined", value: stats.attention, icon: AlertCircle, description: "Declined requests" },
+    {
+      title: "System Health",
+      value: stats.healthy ? "Healthy" : "Degraded",
+      icon: Shield,
+      description: stats.healthy
+        ? `Connected: ${stats.integrations.map((s) => s[0].toUpperCase() + s.slice(1)).join(", ")}`
+        : "Check integrations",
+    },
+    { title: "Media Storage", value: stats.system, icon: HardDrive, description: "Used on /media" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-xl text-primary">
+            <LayoutDashboard className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Dashboard</h2>
+            <p className="text-sm text-muted-foreground">Overview of your music request system</p>
+          </div>
+        </div>
+        <Link 
+          href="/requests" 
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+        >
+          <ExternalLink className="h-4 w-4" />
+          View All Requests
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+        {statCards.map((card, index) => (
+          <StatCard key={index} {...card} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -226,7 +278,7 @@ export default async function Dashboard({ user }: { user: User }) {
     { title: "Active Requests", value: stats.active, icon: Activity, description: "Pending + Approved" },
     { title: "Completed", value: stats.completed, icon: CheckCheck, description: "Fulfilled requests" },
     { title: "Library Items", value: stats.downloads, icon: Database, description: "Tracks in Navidrome" },
-    { title: "Needs Attention", value: stats.attention, icon: AlertCircle, description: "Declined requests" },
+    { title: "Declined", value: stats.attention, icon: AlertCircle, description: "Declined requests" },
     {
       title: "System Health",
       value: stats.healthy ? "Healthy" : "Degraded",
@@ -235,7 +287,7 @@ export default async function Dashboard({ user }: { user: User }) {
         ? `Connected: ${stats.integrations.map((s) => s[0].toUpperCase() + s.slice(1)).join(", ")}`
         : "Check integrations",
     },
-    { title: "Media Storage", value: stats.system, icon: HardDrive, description: "Used on disk" },
+    { title: "Media Storage", value: stats.system, icon: HardDrive, description: "Used on /media" },
   ];
 
   return (
@@ -315,7 +367,7 @@ export default async function Dashboard({ user }: { user: User }) {
                       {request.user.username}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(request.createdAt).toLocaleDateString()}
+                      {formatDate(request.createdAt, stats.dateFormat)}
                     </span>
                   </div>
                 </div>

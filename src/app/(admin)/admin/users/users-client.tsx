@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/utils";
 import { Lock, UserPlus, Trash2 } from "lucide-react";
 
 type User = {
@@ -73,6 +73,14 @@ export function UsersClient({ users, currentUserId }: { users: User[]; currentUs
   const [passwordTarget, setPasswordTarget] = useState<User | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState<string | null>(null);
+  // Edit user
+  const [editTarget, setEditTarget] = useState<User | null>(null);
+  const [editForm, setEditForm] = useState({
+    username: "",
+    email: "",
+    role: "user",
+  });
+  const [editing, setEditing] = useState<string | null>(null);
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -115,6 +123,29 @@ export function UsersClient({ users, currentUserId }: { users: User[]; currentUs
     } else {
       const data = await res.json().catch(() => null);
       toast({ title: data?.error || "Failed to change password", variant: "destructive" });
+    }
+  }
+
+  async function editUser() {
+    if (!editTarget) return;
+    if (!editForm.username || !editForm.email) {
+      toast({ title: "Username and email are required", variant: "destructive" });
+      return;
+    }
+    setEditing(editTarget.id);
+    const res = await fetch(`/api/users/${editTarget.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: editForm.username, email: editForm.email, role: editForm.role }),
+    });
+    setEditing(null);
+    if (res.ok) {
+      toast({ title: "User updated", variant: "success" });
+      setEditTarget(null);
+      router.refresh();
+    } else {
+      const data = await res.json().catch(() => null);
+      toast({ title: data?.error || "Failed to update user", variant: "destructive" });
     }
   }
 
@@ -262,7 +293,7 @@ export function UsersClient({ users, currentUserId }: { users: User[]; currentUs
                 </TableCell>
                 <TableCell>{user._count.requests}</TableCell>
                 <TableCell className="text-muted-foreground">
-                  {format(new Date(user.createdAt), "MMM d, yyyy")}
+                  {formatDate(user.createdAt, "dd/MM/yyyy")}
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2" style={{ pointerEvents: 'auto' }}>
@@ -280,6 +311,19 @@ export function UsersClient({ users, currentUserId }: { users: User[]; currentUs
                         <SelectItem value="admin">Admin</SelectItem>
                       </SelectContent>
                     </Select>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={editing === user.id || user.id === currentUserId}
+                      title={user.id === currentUserId ? "You can't edit yourself" : "Edit user"}
+                      onClick={() => {
+                        setEditTarget(user);
+                        setEditForm({ username: user.username, email: user.email, role: user.role });
+                      }}
+                      style={{ pointerEvents: 'auto' }}
+                    >
+                      <UserPlus className="h-4 w-4" />
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
@@ -319,7 +363,67 @@ export function UsersClient({ users, currentUserId }: { users: User[]; currentUs
         </Table>
       </div>
 
-<Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+<Dialog open={!!editTarget} onOpenChange={(o) => !o && setEditTarget(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit user</DialogTitle>
+              <DialogDescription>
+                Update user details. Changing role takes effect immediately.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-username">Username</Label>
+                <Input
+                  id="edit-username"
+                  value={editForm.username}
+                  onChange={(e) => setEditForm((f) => ({ ...f, username: e.target.value }))}
+                  placeholder="e.g. jane"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-email">Email</Label>
+                <Input
+                  id="edit-email"
+                  type="email"
+                  value={editForm.email}
+                  onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="jane@example.com"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Role</Label>
+                <Select value={editForm.role} onValueChange={(v) => v && setEditForm((f) => ({ ...f, role: v }))}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roleOptions.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setEditTarget(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={editUser}
+                disabled={editing === editTarget?.id}
+              >
+                {editing === editTarget?.id ? "Saving..." : "Save changes"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
          <DialogContent>
            <DialogHeader>
              <DialogTitle>Delete user</DialogTitle>
