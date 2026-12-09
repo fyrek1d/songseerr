@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { RequestsClient } from "@/app/(main)/requests/requests-client";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminRequestsPage() {
   const requests = await prisma.request.findMany({
     include: { user: { select: { username: true, role: true } } },

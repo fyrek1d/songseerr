@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { Users, ListMusic, AlertCircle, Database, ArrowUpRight } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminDashboard() {
   const [users, requests, issues, libraryCount, pendingRequests, openIssues] =
     await Promise.all([

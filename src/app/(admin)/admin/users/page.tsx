@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { UsersClient } from "./users-client";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminUsersPage() {
   const session = await getServerSession(authOptions);
   const currentUserId = (session?.user as any)?.id;
