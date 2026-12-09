@@ -14,6 +14,9 @@ COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
+ARG DATABASE_URL
+ENV DATABASE_URL=${DATABASE_URL:-file:/data/songseerr.db}
+
 RUN npx prisma generate
 RUN npm run build
 
@@ -44,8 +47,8 @@ COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
 USER nextjs
-EXPOSE 3000
-ENV PORT=3000
+EXPOSE 5151
+ENV PORT=5151
 ENV HOSTNAME=0.0.0.0
 ENV DATABASE_URL=file:/data/songseerr.db
 

@@ -1,44 +1,51 @@
+# Songseerr portfolio demo: no login, no personal data, isolated from the rest of the stack.
+# The app sits on its own private network; only the nginx proxy joins the shared "web" network
+# so Caddy can reach it (demo.fyrek.dev).
 services:
-  mediaseer-demo:
-    build: .
-    container_name: mediaseer-demo
+  songseerr-demo:
+    build:
+      context: .
+      args:
+        DATABASE_URL: file:/data/songseerr-demo.db
+    container_name: songseerr-demo
     ports:
-      - "3003:3000"
+      - "5151:5151"
     environment:
-      - DATABASE_URL=file:/data/mediaseer-demo.db
-      - NEXTAUTH_SECRET=mediaseer-demo-secret
+      - PORT=5151
+      - DATABASE_URL=file:/data/songseerr-demo.db
+      - NEXTAUTH_SECRET=songseerr-demo-secret
       - NEXTAUTH_URL=https://demo.fyrek.dev
       - NEXT_PUBLIC_APP_URL=https://demo.fyrek.dev
-      - CRON_SECRET=mediaseer-demo-cron-secret
-      - WEBHOOK_SECRET=mediaseer-demo-webhook-secret
+      - CRON_SECRET=songseerr-demo-cron-secret
+      - WEBHOOK_SECRET=songseerr-demo-webhook-secret
       - DEMO_MODE=true
     volumes:
-      - /opt/stack/data/mediaseer-demo/data:/data
+      - /opt/stack/data/songseerr-demo:/data
     networks:
-      - mediaseer-demo-net
+      - songseerr-demo-net
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:3000/api/ping"]
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:5151/api/ping"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 20s
 
-  mediaseer-demo-proxy:
+  songseerr-demo-proxy:
     image: nginx:alpine
-    container_name: mediaseer-demo-proxy
+    container_name: songseerr-demo-proxy
     depends_on:
-      - mediaseer-demo
+      - songseerr-demo
     volumes:
       - ./nginx-demo.conf:/etc/nginx/nginx.conf:ro
     networks:
-      - mediaseer-demo-net
+      - songseerr-demo-net
       - web
     restart: unless-stopped
 
 networks:
-  mediaseer-demo-net:
-    name: mediaseer-demo_mediaseer-demo-net
+  songseerr-demo-net:
+    name: songseerr-demo-net
     driver: bridge
   web:
     external: true
