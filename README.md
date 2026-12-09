@@ -29,7 +29,7 @@ npx prisma generate
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:5150](http://localhost:5150).
 
 ## Docker
 
@@ -44,7 +44,7 @@ Environment variables:
 | Variable | Default | Description |
 |---|---|---|
 | `NEXTAUTH_SECRET` | (auto) | JWT signing secret |
-| `NEXTAUTH_URL` | `http://localhost:3000` | Public base URL |
+| `NEXTAUTH_URL` | `http://localhost:5150` | Public base URL |
 | `CRON_SECRET` | `cron-secret` | Protects the `/api/cron/*` endpoints |
 | `WEBHOOK_SECRET` | `webhook-secret` | Protects incoming webhook notifications |
 | `SEED_ADMIN_USERNAME` | `admin` | Default admin username |

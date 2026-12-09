@@ -44,8 +44,8 @@ COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
 USER nextjs
-EXPOSE 3000
-ENV PORT=3000
+EXPOSE 5150
+ENV PORT=5150
 ENV HOSTNAME=0.0.0.0
 ENV DATABASE_URL=file:/data/songseerr.db
 

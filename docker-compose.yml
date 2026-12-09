@@ -3,11 +3,11 @@ services:
     build: .
     container_name: songseerr
     ports:
-      - "3004:3000"
+      - "5150:5150"
     environment:
       - DATABASE_URL=file:/data/songseerr.db
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-change-me-in-production}
-      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3000}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:5150}
       - CRON_SECRET=${CRON_SECRET:-cron-secret}
       - WEBHOOK_SECRET=${WEBHOOK_SECRET:-webhook-secret}
       - SEED_ADMIN_USERNAME=${SEED_ADMIN_USERNAME:-admin}
@@ -17,7 +17,7 @@ services:
       - ./data:/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:3000/api/ping"]
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:5150/api/ping"]
       interval: 30s
       timeout: 5s
       retries: 3
